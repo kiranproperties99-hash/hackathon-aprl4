@@ -1,5 +1,5 @@
-
-name: CI/CD - Healthcare Microservices
+paths:
+  name: CI/CD - Healthcare Microservices
 
 on:
   push:
