@@ -1,13 +1,8 @@
-paths:
-  name: CI/CD - Healthcare Microservices
+name: CI/CD - Healthcare Microservices
 
 on:
   push:
     branches: [main]
-    paths:
-      - 'order-service/**'
-      - 'patient-service/**'
-      - 'application-service/**'
 
 env:
   PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
@@ -20,7 +15,6 @@ jobs:
   deploy-patient-service:
     name: Patient Service - Build & Deploy
     runs-on: ubuntu-latest
-    if: contains(join(github.event.commits.*.modified, ','), 'patient-service/')
     permissions:
       contents: read
       id-token: write
@@ -48,7 +42,6 @@ jobs:
   deploy-application-service:
     name: Application Service - Build & Deploy
     runs-on: ubuntu-latest
-    if: contains(join(github.event.commits.*.modified, ','), 'application-service/')
     permissions:
       contents: read
       id-token: write
@@ -76,7 +69,6 @@ jobs:
   deploy-order-service:
     name: Order Service - Build & Deploy
     runs-on: ubuntu-latest
-    if: contains(join(github.event.commits.*.modified, ','), 'order-service/')
     permissions:
       contents: read
       id-token: write
@@ -105,10 +97,3 @@ jobs:
           gcloud container clusters get-credentials $GKE_CLUSTER --zone $GKE_ZONE
           kubectl set image deployment/order-service order-service=$REGISTRY/$PROJECT_ID/$REPO/order-service:$GITHUB_SHA
           kubectl rollout status deployment/order-service
-
-
-
-
-
-
-
