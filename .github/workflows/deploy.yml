@@ -1,0 +1,99 @@
+name: CI/CD - Healthcare Microservices
+
+on:
+  push:
+    branches: [main]
+
+env:
+  PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+  GKE_CLUSTER: ${{ secrets.GKE_CLUSTER_NAME }}
+  GKE_ZONE: ${{ secrets.GKE_ZONE }}
+  REGISTRY: us-central1-docker.pkg.dev
+  REPO: hackathon-repo
+
+jobs:
+  deploy-patient-service:
+    name: Patient Service - Build & Deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v3
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@v1
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SA_EMAIL }}
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v1
+      - name: Configure Docker
+        run: gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+      - name: Build & Push
+        run: |
+          docker build -t $REGISTRY/$PROJECT_ID/$REPO/patient-service:$GITHUB_SHA ./patient-service
+          docker push $REGISTRY/$PROJECT_ID/$REPO/patient-service:$GITHUB_SHA
+      - name: Deploy to GKE
+        run: |
+          gcloud container clusters get-credentials $GKE_CLUSTER --zone $GKE_ZONE
+          kubectl set image deployment/patient-service patient-service=$REGISTRY/$PROJECT_ID/$REPO/patient-service:$GITHUB_SHA
+          kubectl rollout status deployment/patient-service
+
+  deploy-application-service:
+    name: Application Service - Build & Deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v3
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@v1
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SA_EMAIL }}
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v1
+      - name: Configure Docker
+        run: gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+      - name: Build & Push
+        run: |
+          docker build -t $REGISTRY/$PROJECT_ID/$REPO/application-service:$GITHUB_SHA ./application-service
+          docker push $REGISTRY/$PROJECT_ID/$REPO/application-service:$GITHUB_SHA
+      - name: Deploy to GKE
+        run: |
+          gcloud container clusters get-credentials $GKE_CLUSTER --zone $GKE_ZONE
+          kubectl set image deployment/application-service application-service=$REGISTRY/$PROJECT_ID/$REPO/application-service:$GITHUB_SHA
+          kubectl rollout status deployment/application-service
+
+  deploy-order-service:
+    name: Order Service - Build & Deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v3
+      - name: Set up Java 17
+        uses: actions/setup-java@v3
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@v1
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SA_EMAIL }}
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v1
+      - name: Configure Docker
+        run: gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+      - name: Build & Push
+        run: |
+          docker build -t $REGISTRY/$PROJECT_ID/$REPO/order-service:$GITHUB_SHA ./order-service
+          docker push $REGISTRY/$PROJECT_ID/$REPO/order-service:$GITHUB_SHA
+      - name: Deploy to GKE
+        run: |
+          gcloud container clusters get-credentials $GKE_CLUSTER --zone $GKE_ZONE
+          kubectl set image deployment/order-service order-service=$REGISTRY/$PROJECT_ID/$REPO/order-service:$GITHUB_SHA
+          kubectl rollout status deployment/order-service

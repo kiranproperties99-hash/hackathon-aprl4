@@ -3,3 +3,7 @@
 *.tfstate.backup
 .terraform.lock.hcl
 *.tfvars
+node_modules/
+*.class
+target/
+.DS_Store
